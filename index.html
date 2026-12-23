@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>國中自然練習站</title>
+<style>
+:root{color-scheme:light;--paper:#f8f7ed;--ink:#111;--yellow:#ffdc35;--purple:#cbbcf4;--white:#fff;--line:3px solid var(--ink);--shadow:6px 6px 0 var(--ink)}
+*{box-sizing:border-box}html{background:var(--paper);scroll-behavior:smooth}
+body{margin:0 auto;padding:24px 22px 56px;max-width:1040px;color:var(--ink);background:var(--paper);font:17px/1.65 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;letter-spacing:.02em;margin:10px 0 12px;font-weight:950}h2{font-size:1.55rem;line-height:1.3;font-weight:900;margin:0 0 16px}h3{font-size:1.15rem;font-weight:900}
+button,input,textarea{font:inherit}button{color:var(--ink);background:var(--white);border:var(--line);border-radius:0;padding:11px 17px;margin:5px 7px 5px 0;font-weight:850;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform .12s,box-shadow .12s,background .12s}button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink);background:var(--yellow)}button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px dashed #5b43a6;outline-offset:3px}
+#menu{padding-top:10px}#menu>h2{display:inline-block;background:var(--yellow);border:var(--line);padding:8px 14px;box-shadow:4px 4px 0 var(--ink)}#menu:before{content:"國中會考・自然科";display:inline-block;margin-bottom:12px;padding:5px 11px;background:var(--purple);border:2px solid var(--ink);font-size:.82rem;font-weight:900;letter-spacing:.08em}#menu>h1{margin-bottom:8px}#menu>p{margin-top:16px}
+#exams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0 24px}#exams button.exam-card{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:94px;text-align:left;margin:0;padding:18px;background:var(--white);font-size:1.05rem}#exams button.exam-card:after{content:"→";font-size:1.5rem}#exams button.exam-card:hover{background:var(--yellow)}#redo{background:var(--purple)}#clear{background:var(--white)}#msg{font-weight:800}
+#clock{position:sticky;top:10px;z-index:5;display:inline-block;margin:0 0 16px;padding:7px 13px;background:var(--yellow);border:var(--line);box-shadow:4px 4px 0 var(--ink);font-weight:950}
+#paper{display:flex;flex-direction:column;gap:15px}#paper>fieldset{min-width:0;margin:0;padding:20px 22px 22px;background:var(--white);border:var(--line);border-radius:0;box-shadow:var(--shadow)}#paper>fieldset legend{padding:3px 9px;background:var(--purple);border:2px solid var(--ink);font-size:.9rem;font-weight:900}#paper>fieldset>div{font-size:1.18rem;font-weight:750;line-height:1.8;margin:6px 0 14px}
+#paper img{display:block;max-width:100%;height:auto;margin:14px auto;border:2px solid var(--ink)}#paper label{display:flex;align-items:center;gap:12px;padding:13px 15px;margin:10px 0;background:var(--white);border:var(--line);box-shadow:3px 3px 0 var(--ink);cursor:pointer;font-weight:650;transition:background .12s,transform .12s}#paper label:hover{background:#fff4b9;transform:translateX(2px)}#paper label:has(input:checked){background:var(--yellow)}#paper label input{width:19px;height:19px;accent-color:#111;flex:0 0 auto}
+#paper input[type=text],#paper textarea{width:100%;max-width:600px;padding:12px;border:var(--line);border-radius:0;background:#fffdf4;box-shadow:3px 3px 0 var(--ink)}#paper textarea{max-width:100%;resize:vertical}#paper>button{align-self:flex-start;background:var(--yellow);padding:13px 25px;font-size:1.08rem}#paper>h2{display:inline-block;align-self:flex-start;margin:0;padding:12px 16px;background:var(--yellow);border:var(--line);box-shadow:var(--shadow)}#paper>div:not(fieldset){padding:10px 14px;background:var(--white);border:2px solid var(--ink);font-weight:750}#paper>fieldset.ok{border-color:#111;background:#e1f4e9}#paper>fieldset.no{border-color:#111;background:#ffe5df}#paper>fieldset.ok label,#paper>fieldset.no label{cursor:default}#paper>fieldset>p{margin:12px 0 0;padding:10px 12px;border:2px solid var(--ink);background:var(--paper);font-weight:750}#paper>button:last-child{margin-top:8px}
+@media(max-width:650px){body{padding:16px 14px 40px;font-size:16px}#exams{grid-template-columns:1fr;gap:12px}#paper>fieldset{padding:16px 14px 18px}#paper>fieldset>div{font-size:1.05rem}#paper label{padding:12px}:root{--shadow:4px 4px 0 var(--ink)}}
+
+/* 題目內容區：支援文字、圖片及交錯排列 */
+.question-content{display:flex;flex-direction:column;gap:12px;margin:8px 0 16px}
+.question-text{white-space:pre-wrap;line-height:1.9;font-weight:700}
+.question-image{display:block;width:auto;max-width:100%;height:auto;max-height:72vh;object-fit:contain;margin:4px auto;border:2px solid var(--ink);background:#fff}
+.question-image-wrap{width:100%;text-align:center}
+
+/* 交卷後的級分評斷卡片 */
+#paper>h2.grade-card{display:flex;align-self:stretch;align-items:center;gap:22px;padding:22px 26px;background:var(--yellow)}
+#paper>h2.grade-card.tier-b{background:var(--purple)}
+#paper>h2.grade-card.tier-c{background:#ffb3a3}
+.grade-card .grade-main{display:flex;flex-direction:column;gap:2px}
+.grade-card .grade-label{font-size:1rem;font-weight:900;letter-spacing:.06em}
+.grade-card .grade-letter{font-size:clamp(3.4rem,10vw,5.2rem);line-height:1;font-weight:950}
+.grade-card .grade-detail{display:flex;flex-direction:column;gap:6px;font-size:1.05rem;font-weight:800}
+.grade-card .grade-detail .grade-score{font-size:1.35rem;font-weight:950}
+@media(max-width:650px){#paper>h2.grade-card{gap:16px;padding:18px}.grade-card .grade-detail{font-size:.98rem}.grade-card .grade-detail .grade-score{font-size:1.15rem}}
+</style></head><body>
+<h1>國中自然<br>會考練習站</h1><p>挑選考卷，開始檢視自己的學習成果。</p>
+<div id="menu"><h2>選擇考卷</h2><div id="exams"></div><button id="resume" hidden></button><button id="random">隨機出題（10 題）</button><button id="redo">練習錯題本</button><button id="clear">清除錯題本</button><p id="msg"></p></div>
+<p id="clock"></p><div id="paper"></div>
+<script src="questions.js"></script>
+<script>
+const $=id=>document.getElementById(id),all=window.QUESTIONS;
+const el=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e};
+const button=(text,fn)=>{const b=el('button',text);b.onclick=fn;return b};
+const load=()=>{try{return JSON.parse(localStorage.getItem('wrong-science'))||[]}catch(e){return[]}};
+const keep=v=>{try{localStorage.setItem('wrong-science',JSON.stringify(v))}catch(e){}};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let set=[],timer=0,mode='',session=null,leftSec=0;
+const loadProgress=()=>{try{return JSON.parse(localStorage.getItem('progress-science'))}catch(e){return null}};
+function collectAnswers(){const a={};[...$('paper').querySelectorAll('fieldset')].forEach((f,i)=>{const x=set[i];if(!x)return;if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');if(t&&t.value)a[i]=t.value}else{const got=[...f.querySelectorAll('input:checked')].map(c=>+c.value);if(got.length)a[i]=got}});return a}
+function saveProgress(){if(!session)return;try{localStorage.setItem('progress-science',JSON.stringify({...session,answers:collectAnswers(),leftSec}))}catch(e){}}
+function clearProgress(){try{localStorage.removeItem('progress-science')}catch(e){}refreshResume()}
+function refreshResume(){const p=loadProgress(),b=$('resume');if(p&&p.ids&&p.ids.length){const done=Object.keys(p.answers||{}).length;b.textContent=`繼續上次作答：${p.title}（已答 ${done}/${p.ids.length}）`;b.hidden=false}else b.hidden=true}
+// 數學各年度門檻，依序為 A++、A+、A、B++、B+、B 的最低分。自然科為 115 年的答對題數門檻
+const NAMES=['A++','A+','A','B++','B+','B'];
+const MATH={
+ 115:[91.6, 85.7, 77.1, 68.7, 59.4, 39],
+ 114:[93.2, 85.7, 76.2, 67.1, 59.4, 40.6],
+ 113:[93.2, 86.4, 76.4, 66.2, 56.9, 38.1],
+ 112:[91.6, 85.7, 76.2, 66.2, 56.9, 38.8],
+ 111:[96.6, 89.8, 80.5, 70.5, 61, 39.42],
+ 110:[94.23, 88.46, 80.19, 68.83, 59.81, 39.42],
+ 109:[93.46, 87.69, 78.46, 67.88, 57.31, 36.92],
+ 108:[94.23, 90.19, 81.73, 70.38, 60.58, 38.46]
+};
+let year=115;
+const mathTable=(y,table=MATH)=>[...table[y].map((v,i)=>[v,NAMES[i]]),[0,'C']];
+// 自然科各年度答對題數門檻（A++ 到 B）
+const SCI={
+ 115:[47,46,43,36,29,19],114:[48,46,43,36,29,18],113:[48,47,44,37,30,19],112:[48,47,44,37,30,19],
+ 111:[47,46,43,36,29,19],110:[52,51,48,40,33,20],109:[52,50,47,39,31,20],108:[52,50,46,38,31,20],
+ 107:[52,50,46,37,29,20],106:[52,51,47,38,30,20],105:[51,49,46,37,30,20],104:[52,50,47,36,28,19],103:[52,50,46,36,28,19]
+};
+const sciSize=y=>y>=111?50:54;
+const level=(table,v)=>table.find(([min])=>v>=min)[1];
+function start(list,minutes,scoring='',examYear=115,title='練習',saved=null){
+ year=examYear;
+ if(!list.length){$('msg').textContent='目前沒有題目。';return}
+ $('msg').textContent='';$('menu').hidden=true;mode=scoring;set=saved?list:(mode?list:shuffle(list));
+ session={title,ids:set.map(x=>x.id),minutes,mode,year};
+ leftSec=saved&&saved.leftSec?saved.leftSec:minutes*60;
+ const boxes=set.map((x,i)=>{const f=el('fieldset');f.className='question-card';f.append(el('legend',`第 ${i+1} 題｜${x.unit}${x.type==='multi'?'（複選）':''}`));
+  const content=el('div');content.className='question-content';
+  // 新格式：content 可依序放入文字與圖片；舊格式 q + img 仍完全相容。
+  if(Array.isArray(x.content)){
+   x.content.forEach(part=>{
+    if(part.type==='image'&&part.src){
+     const wrap=el('div');wrap.className='question-image-wrap';
+     const im=el('img');im.className='question-image';im.src=part.src;im.alt=part.alt||'題目圖片';im.loading='lazy';wrap.append(im);content.append(wrap);
+    }else if(part.type==='text'){
+     const p=el('div',part.text||'');p.className='question-text';content.append(p);
+    }
+   });
+  }else{
+   if(!x.img){const q=el('div',x.q||'');q.className='question-text';content.append(q)}
+   if(x.img){const wrap=el('div');wrap.className='question-image-wrap';const im=el('img');im.className='question-image';im.src=x.img;im.alt=x.imgAlt||'題目附圖';im.loading='lazy';wrap.append(im);content.append(wrap)}
+  }
+  f.append(content);
+  if(x.type==='fill'||x.type==='written'){const t=el(x.type==='written'?'textarea':'input');if(x.type==='fill')t.type='text';else{t.rows=6;t.style.width='100%'}t.setAttribute('aria-label','答案');f.append(t)}
+  else (mode||x.img?x.options.map((o,j)=>[o,j]):shuffle(x.options.map((o,j)=>[o,j]))).forEach(([o,j])=>{const l=el('label'),r=el('input');r.type=x.type==='multi'?'checkbox':'radio';r.name='q'+i;r.value=j;l.append(r,' '+o);f.append(l)});
+  return f});
+ if(saved&&saved.answers)boxes.forEach((f,i)=>{const a=saved.answers[i];if(a===undefined)return;const x=set[i];if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');if(t)t.value=a}else f.querySelectorAll('input').forEach(r=>{r.checked=[].concat(a).includes(+r.value)})});
+ const leave=()=>{saveProgress();clearInterval(timer);$('clock').textContent='';$('paper').replaceChildren();$('menu').hidden=false;refreshResume();scrollTo(0,0)};
+ $('paper').replaceChildren(button('中途離開',leave),...boxes,button('交卷',finish),button('中途離開',leave));scrollTo(0,0);
+ $('paper').onchange=saveProgress;$('paper').oninput=saveProgress;
+ saveProgress();
+ if(minutes){const tick=()=>{$('clock').textContent=`剩餘 ${Math.floor(leftSec/60)}:${String(leftSec%60).padStart(2,'0')}`;if(leftSec<=0){finish();return}leftSec--};timer=setInterval(tick,1000);tick()}else $('clock').textContent='';
+}
+function finish(){
+ clearInterval(timer);$('clock').textContent='';session=null;clearProgress();let right=0,total=0,wrong=load();const units={},head=el('h2');
+ [...$('paper').querySelectorAll('fieldset')].forEach((f,i)=>{const x=set[i];let ok,ans;
+  if(x.type==='written'){f.querySelector('textarea').readOnly=true;f.append(el('p',`不計分｜參考解答：${x.answer}${x.explain?'｜'+x.explain:''}`));return}
+  total++;
+  if(x.type==='fill'){ok=f.querySelector('input').value.normalize('NFKC').trim()===x.answer;ans=x.answer}
+  else{const want=[].concat(x.answer),got=[...f.querySelectorAll('input:checked')].map(c=>+c.value);ok=got.length===want.length&&want.every(j=>got.includes(j));ans=want.map(j=>x.options[j]).join('、')}
+  const u=units[x.unit]||(units[x.unit]=[0,0]);u[1]++;if(ok){u[0]++;right++}
+  wrong=wrong.filter(id=>id!==x.id);if(!ok)wrong.push(x.id);
+  f.className=ok?'ok':'no';f.disabled=true;f.append(el('p',`${ok?'答對':'答錯'}｜正解：${ans}${x.explain?'｜'+x.explain:''}`))});
+ keep(wrong);
+ function report(){
+  const rate=total?right/total:0,base=`選擇／填充答對 ${right}/${total}`;
+  const messages={'A++':'表現非常出色，繼續保持！','A+':'表現優秀，離最高等級只差一點。','A':'已達到精熟，訂正錯題會更穩。','B++':'基礎很好，再往精熟邁進。','B+':'基礎穩定，訂正錯題後會進步。','B':'已達到基礎，先把錯題弄懂。','C':'待加強，先從錯題的解析開始訂正。'};
+  function gradeCard(grade,scoreLine,nextLine){
+   head.className='grade-card'+(grade.startsWith('B')?' tier-b':grade==='C'?' tier-c':'');
+   const main=el('span');main.className='grade-main';
+   const label=el('span','你的級分評斷是');label.className='grade-label';
+   const letter=el('span',grade);letter.className='grade-letter';
+   main.append(label,letter);
+   const detail=el('span');detail.className='grade-detail';
+   const score=el('span',scoreLine);score.className='grade-score';
+   detail.append(score,el('span',messages[grade]||''));
+   if(nextLine)detail.append(el('span',nextLine));
+   head.replaceChildren(main,detail);
+  }
+  if(mode==='math'){
+   if(!MATH[year])return head.textContent=`沒有 ${year} 年的門檻資料。答對 ${right}/${total}`;
+   if(!total)return head.textContent='沒有可計分的題目。';
+   const score=Math.round(rate*10000)/100,grade=level(mathTable(year),score);
+   gradeCard(grade,`${year} 年數學｜換算分數 ${score.toFixed(2)}`,`答對 ${right}/${total}（不含非選擇題${total===(year>=111?25:26)?'':'；題數與會考不同'}，僅供參考）`);
+  }else if(mode==='science'){
+   if(SCI[year]&&total===sciSize(year)){
+    const table=mathTable(year,SCI),grade=level(table,right);
+    const next=table.filter(([min])=>min>right).pop();
+    gradeCard(grade,`${year} 年自然｜答對 ${right}/${total} 題`,next?`再多答對 ${next[0]-right} 題，就能達到 ${next[1]}。`:'已經是最高等級了！');
+   }else head.textContent=`${base}（${SCI[year]?'題數不完整':'尚無 '+year+' 年門檻'}，不換算等級）`;
+  }else head.textContent=`${Math.round(rate*100)} 分｜${rate>=.8?'及格':'未及格'}（${right}/${total}）`;
+ }
+ $('paper').querySelectorAll(':scope > button').forEach(b=>b.remove());
+ $('paper').prepend(head,...Object.entries(units).map(([u,[a,b]])=>el('div',`${u}：答對 ${a}/${b}`)),button('回首頁',()=>{$('paper').replaceChildren();$('menu').hidden=false}));report();scrollTo(0,0)
+}
+const pick=ids=>ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);
+$('exams').replaceChildren(...window.EXAMS.map(e=>{const b=button(`${e.title}（${e.ids.length} 題，${e.minutes} 分鐘）`,()=>start(pick(e.ids),e.minutes,e.scoring,e.year||115,e.title));b.className='exam-card';return b}));
+$('random').onclick=()=>start(shuffle(all).slice(0,10),0,'',115,'隨機出題 10 題');
+$('resume').onclick=()=>{const p=loadProgress();if(p)start(pick(p.ids),p.minutes,p.mode,p.year,p.title,p)};
+$('redo').onclick=()=>start(pick(load()),0,'',115,'錯題本練習');
+$('clear').onclick=()=>{keep([]);$('msg').textContent='錯題本已清除。'};
+refreshResume();
+</script></body></html>
