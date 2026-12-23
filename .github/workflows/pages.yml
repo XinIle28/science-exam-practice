@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir site && cp index.html questions.js site/ && if [ -d images ]; then cp -r images site/; fi
+      - run: mkdir site && cp index.html questions.js notes.html site/ && if [ -d images ]; then cp -r images site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
