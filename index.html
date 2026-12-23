@@ -57,11 +57,12 @@ button,input,textarea{font:inherit}button{color:var(--ink);background:var(--whit
 </style></head><body>
 <h1>國中自然<br>會考練習站</h1><p>挑選考卷，開始檢視自己的學習成果。</p>
 <div id="menu"><button id="resume" hidden></button>
-<div class="tabs"><button class="tab active" data-panel="panel-exams">歷屆考卷</button><button class="tab" data-panel="panel-new">新題練習</button><button class="tab" data-panel="panel-random">隨機出題</button><button class="tab" data-panel="panel-wrong">錯題本</button></div>
+<div class="tabs"><button class="tab active" data-panel="panel-exams">歷屆考卷</button><button class="tab" data-panel="panel-new">新題練習</button><button class="tab" data-panel="panel-random">隨機出題</button><button class="tab" data-panel="panel-wrong">錯題本</button><button class="tab" data-panel="panel-history">成績紀錄</button></div>
 <section id="panel-exams" class="panel"><div id="exams"></div></section>
 <section id="panel-new" class="panel" hidden><div id="newexams"></div></section>
 <section id="panel-random" class="panel" hidden><button id="random-all">全部隨機出題（10 題）</button><button id="random-exam">會考題隨機出題（10 題）</button><button id="random-new">新題隨機出題（10 題）</button><h2>依學期隨機出題</h2><div id="semesters"></div></section>
 <section id="panel-wrong" class="panel" hidden><button id="redo">練習錯題本</button><button id="random-wrong">錯題本隨機出題（10 題）</button><button id="clear">清除錯題本</button></section>
+<section id="panel-history" class="panel" hidden><div id="history"></div><button id="clear-history">清除成績紀錄</button></section>
 <p id="msg"></p></div>
 <p id="clock"></p><div id="paper"></div>
 <script src="questions.js"></script>
@@ -71,6 +72,23 @@ const el=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;
 const button=(text,fn)=>{const b=el('button',text);b.onclick=fn;return b};
 const load=()=>{try{return JSON.parse(localStorage.getItem('wrong-science'))||[]}catch(e){return[]}};
 const keep=v=>{try{localStorage.setItem('wrong-science',JSON.stringify(v))}catch(e){}};
+const loadHistory=()=>{try{return JSON.parse(localStorage.getItem('history-science'))||[]}catch(e){return[]}};
+const saveHistory=v=>{try{localStorage.setItem('history-science',JSON.stringify(v))}catch(e){}};
+function renderHistory(){
+ const box=$('history');if(!box)return;const h=loadHistory();
+ if(!h.length){box.replaceChildren(el('p','還沒有成績紀錄，交卷後會自動記錄在這裡。'));return}
+ const sem={},unit={};
+ h.forEach(r=>{Object.entries(r.semesters||{}).forEach(([k,[a,b]])=>{const t=sem[k]||(sem[k]=[0,0]);t[0]+=a;t[1]+=b});
+  Object.entries(r.units||{}).forEach(([k,[a,b]])=>{const t=unit[k]||(unit[k]=[0,0]);t[0]+=a;t[1]+=b})});
+ const rateLine=(obj,label)=>{const rows=Object.entries(obj).filter(([,v])=>v[1]>0).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
+  return [el('h3',label),...rows.map(([k,[a,b]])=>el('div',`${k}：答對 ${a}/${b}（${Math.round(a/b*100)}%）`))]};
+ const weakest=Object.entries(sem).filter(([,v])=>v[1]>=5).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1])[0];
+ const parts=[el('h3','弱點分析（答對率由低到高）'),...rateLine(sem,'依學期'),...rateLine(unit,'依單元')];
+ if(weakest){const b=button(`針對最弱學期 ${weakest[0]} 抽 10 題`,()=>{const pool=all.filter(x=>x.semester===weakest[0]);start(shuffle(pool).slice(0,10),0,'',115,weakest[0]+' 弱點練習 10 題')});parts.push(b)}
+ parts.push(el('h3','歷次成績'));
+ [...h].reverse().forEach(r=>parts.push(el('div',`${r.date}｜${r.title}｜答對 ${r.right}/${r.total}${r.grade?'｜級分 '+r.grade:''}${r.score!==undefined&&r.score!==null?'｜'+r.score+' 分':''}`)));
+ box.replaceChildren(...parts);
+}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let set=[],timer=0,mode='',session=null,leftSec=0,cur=0;
 const loadProgress=()=>{try{return JSON.parse(localStorage.getItem('progress-science'))}catch(e){return null}};
@@ -145,13 +163,15 @@ function start(list,minutes,scoring='',examYear=115,title='練習',saved=null){
  if(minutes){const tick=()=>{$('clock').textContent=`剩餘 ${Math.floor(leftSec/60)}:${String(leftSec%60).padStart(2,'0')}`;if(leftSec<=0){finish(true);return}leftSec--};timer=setInterval(tick,1000);tick()}else $('clock').textContent='';
 }
 function finish(){
- clearInterval(timer);document.querySelectorAll('#paper .pager-ui').forEach(e=>e.remove());document.querySelectorAll('#paper fieldset').forEach(f=>f.hidden=false);$('clock').textContent='';session=null;clearProgress();let right=0,total=0,wrong=load();const units={},head=el('h2');
+ const examTitle=session?session.title:'練習';
+ clearInterval(timer);document.querySelectorAll('#paper .pager-ui').forEach(e=>e.remove());document.querySelectorAll('#paper fieldset').forEach(f=>f.hidden=false);$('clock').textContent='';session=null;clearProgress();let right=0,total=0,wrong=load();const units={},semesters={},head=el('h2');let gradeText='',scoreText=null;
  [...$('paper').querySelectorAll('fieldset')].forEach((f,i)=>{const x=set[i];let ok,ans;
   if(x.type==='written'){f.querySelector('textarea').readOnly=true;f.append(el('p',`不計分｜參考解答：${x.answer}${x.explain?'｜'+x.explain:''}`));return}
   total++;
   if(x.type==='fill'){ok=f.querySelector('input').value.normalize('NFKC').trim()===x.answer;ans=x.answer}
   else{const want=[].concat(x.answer),got=[...f.querySelectorAll('input:checked')].map(c=>+c.value);ok=got.length===want.length&&want.every(j=>got.includes(j));ans=want.map(j=>x.options[j]).join('、')}
   const u=units[x.unit]||(units[x.unit]=[0,0]);u[1]++;if(ok){u[0]++;right++}
+  if(x.semester){const sm=semesters[x.semester]||(semesters[x.semester]=[0,0]);sm[1]++;if(ok)sm[0]++}
   if(!ok&&!wrong.includes(x.id))wrong.push(x.id);
   f.className=ok?'ok':'no';f.querySelectorAll('input').forEach(r=>r.disabled=true);f.append(el('p',`${ok?'答對':'答錯'}｜正解：${ans}${x.explain?'｜'+x.explain:''}`));
   if(wrong.includes(x.id)){const del=button('從錯題本刪除此題',()=>{keep(load().filter(id=>id!==x.id));del.textContent='已從錯題本刪除';del.disabled=true});f.append(del)}});
@@ -180,12 +200,12 @@ function finish(){
    if(SCI[year]&&total===sciSize(year)){
     const table=mathTable(year,SCI),grade=level(table,right);
     const next=table.filter(([min])=>min>right).pop();
-    gradeCard(grade,`${year} 年自然｜答對 ${right}/${total} 題`,next?`再多答對 ${next[0]-right} 題，就能達到 ${next[1]}。`:'已經是最高等級了！');
+    gradeText=grade;gradeCard(grade,`${year} 年自然｜答對 ${right}/${total} 題`,next?`再多答對 ${next[0]-right} 題，就能達到 ${next[1]}。`:'已經是最高等級了！');
    }else head.textContent=`${base}（${SCI[year]?'題數不完整':'尚無 '+year+' 年門檻'}，不換算等級）`;
-  }else head.textContent=`${Math.round(rate*100)} 分｜${rate>=.8?'及格':'未及格'}（${right}/${total}）`;
+  }else{scoreText=Math.round(rate*100);head.textContent=`${scoreText} 分｜${rate>=.8?'及格':'未及格'}（${right}/${total}）`;}
  }
  $('paper').querySelectorAll(':scope > button').forEach(b=>b.remove());
- $('paper').prepend(head,...Object.entries(units).map(([u,[a,b]])=>el('div',`${u}：答對 ${a}/${b}`)),button('回首頁',()=>{$('paper').replaceChildren();$('menu').hidden=false}));report();scrollTo(0,0)
+ $('paper').prepend(head,...Object.entries(units).map(([u,[a,b]])=>el('div',`${u}：答對 ${a}/${b}`)),button('回首頁',()=>{$('paper').replaceChildren();$('menu').hidden=false}));report();const hist=loadHistory();hist.push({date:new Date().toLocaleString('zh-TW',{hour12:false}),title:examTitle,right,total,grade:gradeText,score:scoreText,units,semesters});saveHistory(hist);renderHistory();scrollTo(0,0)
 }
 const pick=ids=>ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);
 const examButton=e=>{const b=button(`${e.title}（${e.ids.length} 題，${e.minutes} 分鐘）`,()=>start(pick(e.ids),e.minutes,e.scoring,e.year||115,e.title));b.className='exam-card';return b};
@@ -199,7 +219,7 @@ $('random-wrong').onclick=()=>{const w=pick(load());if(!w.length){$('msg').textC
 $('resume').onclick=()=>{const p=loadProgress();if(p)start(pick(p.ids),p.minutes,p.mode,p.year,p.title,p)};
 $('redo').onclick=()=>start(pick(load()),0,'',115,'錯題本練習');
 $('clear').onclick=()=>{keep([]);$('msg').textContent='錯題本已清除。'};
-refreshResume();
+refreshResume();renderHistory();$('clear-history').onclick=()=>{saveHistory([]);renderHistory();$('msg').textContent='成績紀錄已清除。'};
 
 document.querySelectorAll('.tabs .tab').forEach(t=>t.onclick=()=>{
  document.querySelectorAll('.tabs .tab').forEach(x=>x.classList.toggle('active',x===t));
