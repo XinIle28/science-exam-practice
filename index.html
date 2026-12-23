@@ -32,7 +32,7 @@ button,input,textarea{font:inherit}button{color:var(--ink);background:var(--whit
 @media(max-width:650px){#paper>h2.grade-card{gap:16px;padding:18px}.grade-card .grade-detail{font-size:.98rem}.grade-card .grade-detail .grade-score{font-size:1.15rem}}
 </style></head><body>
 <h1>國中自然<br>會考練習站</h1><p>挑選考卷，開始檢視自己的學習成果。</p>
-<div id="menu"><h2>選擇考卷</h2><div id="exams"></div><h2>新題練習</h2><div id="newexams"></div><button id="resume" hidden></button><button id="random">隨機出題（10 題）</button><button id="redo">練習錯題本</button><button id="clear">清除錯題本</button><p id="msg"></p></div>
+<div id="menu"><h2>選擇考卷</h2><div id="exams"></div><h2>新題練習</h2><div id="newexams"></div><button id="resume" hidden></button><h2>依學期隨機出題</h2><div id="semesters"></div><button id="random-all">全部隨機出題（10 題）</button><button id="random-exam">會考題隨機出題（10 題）</button><button id="random-new">新題隨機出題（10 題）</button><button id="random-wrong">錯題本隨機出題（10 題）</button><button id="redo">練習錯題本</button><button id="clear">清除錯題本</button><p id="msg"></p></div>
 <p id="clock"></p><div id="paper"></div>
 <script src="questions.js"></script>
 <script>
@@ -76,7 +76,7 @@ function start(list,minutes,scoring='',examYear=115,title='練習',saved=null){
  $('msg').textContent='';$('menu').hidden=true;mode=scoring;set=saved?list:(mode?list:shuffle(list));
  session={title,ids:set.map(x=>x.id),minutes,mode,year};
  leftSec=saved&&saved.leftSec?saved.leftSec:minutes*60;
- const boxes=set.map((x,i)=>{const f=el('fieldset');f.className='question-card';f.append(el('legend',`第 ${i+1} 題｜${x.unit}${x.type==='multi'?'（複選）':''}`));
+ const boxes=set.map((x,i)=>{const f=el('fieldset');f.className='question-card';f.append(el('legend',`第 ${i+1} 題｜${x.semester?x.semester+'｜':''}${x.unit}${x.type==='multi'?'（複選）':''}`));
   const content=el('div');content.className='question-content';
   // 新格式：content 可依序放入文字與圖片；舊格式 q + img 仍完全相容。
   if(Array.isArray(x.content)){
@@ -111,8 +111,9 @@ function finish(){
   if(x.type==='fill'){ok=f.querySelector('input').value.normalize('NFKC').trim()===x.answer;ans=x.answer}
   else{const want=[].concat(x.answer),got=[...f.querySelectorAll('input:checked')].map(c=>+c.value);ok=got.length===want.length&&want.every(j=>got.includes(j));ans=want.map(j=>x.options[j]).join('、')}
   const u=units[x.unit]||(units[x.unit]=[0,0]);u[1]++;if(ok){u[0]++;right++}
-  wrong=wrong.filter(id=>id!==x.id);if(!ok)wrong.push(x.id);
-  f.className=ok?'ok':'no';f.disabled=true;f.append(el('p',`${ok?'答對':'答錯'}｜正解：${ans}${x.explain?'｜'+x.explain:''}`))});
+  if(!ok&&!wrong.includes(x.id))wrong.push(x.id);
+  f.className=ok?'ok':'no';f.querySelectorAll('input').forEach(r=>r.disabled=true);f.append(el('p',`${ok?'答對':'答錯'}｜正解：${ans}${x.explain?'｜'+x.explain:''}`));
+  if(wrong.includes(x.id)){const del=button('從錯題本刪除此題',()=>{keep(load().filter(id=>id!==x.id));del.textContent='已從錯題本刪除';del.disabled=true});f.append(del)}});
  keep(wrong);
  function report(){
   const rate=total?right/total:0,base=`選擇／填充答對 ${right}/${total}`;
@@ -149,7 +150,11 @@ const pick=ids=>ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);
 const examButton=e=>{const b=button(`${e.title}（${e.ids.length} 題，${e.minutes} 分鐘）`,()=>start(pick(e.ids),e.minutes,e.scoring,e.year||115,e.title));b.className='exam-card';return b};
 $('exams').replaceChildren(...window.EXAMS.filter(e=>e.category!=='new').map(examButton));
 $('newexams').replaceChildren(...window.EXAMS.filter(e=>e.category==='new').map(examButton));
-$('random').onclick=()=>start(shuffle(all.filter(x=>!x.id.startsWith('new'))).slice(0,10),0,'',115,'隨機出題 10 題');
+['7上','7下','8上','8下','9上','9下'].forEach(sem=>{const pool=all.filter(x=>x.semester===sem);const b=button(`${sem}（${pool.length} 題）隨機 10 題`,()=>start(shuffle(pool).slice(0,10),0,'',115,sem+' 隨機出題 10 題'));$('semesters').append(b)});
+$('random-all').onclick=()=>start(shuffle(all).slice(0,10),0,'',115,'全部隨機出題 10 題');
+$('random-exam').onclick=()=>start(shuffle(all.filter(x=>!x.id.startsWith('new'))).slice(0,10),0,'',115,'會考題隨機出題 10 題');
+$('random-new').onclick=()=>start(shuffle(all.filter(x=>x.id.startsWith('new'))).slice(0,10),0,'',115,'新題隨機出題 10 題');
+$('random-wrong').onclick=()=>{const w=pick(load());if(!w.length){$('msg').textContent='錯題本目前沒有題目。';return}start(shuffle(w).slice(0,10),0,'',115,'錯題本隨機出題 10 題')};
 $('resume').onclick=()=>{const p=loadProgress();if(p)start(pick(p.ids),p.minutes,p.mode,p.year,p.title,p)};
 $('redo').onclick=()=>start(pick(load()),0,'',115,'錯題本練習');
 $('clear').onclick=()=>{keep([]);$('msg').textContent='錯題本已清除。'};
