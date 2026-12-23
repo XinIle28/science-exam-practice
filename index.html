@@ -66,7 +66,7 @@ button,input,textarea{font:inherit}button{color:var(--ink);background:var(--whit
 </style></head><body>
 <header class="site-head"><div><h1>國中自然<span class="title-mark">會考練習站</span></h1><p class="tagline">挑選考卷，開始檢視自己的學習成果。</p></div><a class="cross-link" href="https://xinile28.github.io/math-exam-practice/">前往數學練習站 →</a></header>
 <div id="menu"><button id="resume" hidden></button>
-<div class="tabs"><button class="tab active" data-panel="panel-exams">歷屆考卷</button><button class="tab" data-panel="panel-new">新題練習</button><button class="tab" data-panel="panel-random">隨機出題</button><button class="tab" data-panel="panel-wrong">錯題本</button><button class="tab" data-panel="panel-history">成績紀錄</button><button class="tab" data-panel="panel-fav">收藏題目</button></div>
+<div class="tabs"><button class="tab active" data-panel="panel-exams">歷屆考卷</button><button class="tab" data-panel="panel-new">新題練習</button><button class="tab" data-panel="panel-random">隨機出題</button><button class="tab" data-panel="panel-wrong">錯題本</button><button class="tab" data-panel="panel-history">成績紀錄</button><button class="tab" data-panel="panel-fav">收藏題目</button><button class="tab" id="tab-notes">生物筆記</button></div>
 <section id="panel-exams" class="panel"><div id="exams"></div></section>
 <section id="panel-new" class="panel" hidden><div id="newexams"></div></section>
 <section id="panel-random" class="panel" hidden><button id="random-all">全部隨機出題（10 題）</button><button id="random-exam">會考題隨機出題（10 題）</button><button id="random-new">新題隨機出題（10 題）</button><h2>依學期隨機出題</h2><div id="semesters"></div></section>
@@ -241,7 +241,8 @@ $('redo').onclick=()=>start(pick(load()),0,'',115,'錯題本練習');
 $('clear').onclick=()=>{keep([]);$('msg').textContent='錯題本已清除。'};
 refreshResume();renderHistory();$('clear-history').onclick=()=>{saveHistory([]);renderHistory();$('msg').textContent='成績紀錄已清除。'};
 
-document.querySelectorAll('.tabs .tab').forEach(t=>t.onclick=()=>{
+$('tab-notes').onclick=()=>{location.href='notes.html'};
+document.querySelectorAll('.tabs .tab[data-panel]').forEach(t=>t.onclick=()=>{
  document.querySelectorAll('.tabs .tab').forEach(x=>x.classList.toggle('active',x===t));
  document.querySelectorAll('.panel').forEach(pn=>pn.hidden=pn.id!==t.dataset.panel);
 });
