@@ -37,6 +37,15 @@ button,input,textarea{font:inherit}button{color:var(--ink);background:var(--whit
 #lightbox img{max-width:100%;max-height:100%;background:#fff;transform-origin:center center;user-select:none;-webkit-user-drag:none}
 #lightbox .close{position:absolute;top:14px;right:14px;z-index:2;background:var(--yellow);border:var(--line);box-shadow:3px 3px 0 #000;padding:10px 16px;font-weight:800;cursor:pointer}
 #lightbox .hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:.9rem;pointer-events:none}
+
+.qnav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.qnav button{min-width:44px;padding:8px 0;border:var(--line);background:var(--white);font-weight:800;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+.qnav button.answered{background:#a5d6a7}
+.qnav button.current{background:var(--yellow);outline:3px solid var(--ink)}
+.pager-bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.pager-bar button{flex:1;padding:13px 10px;border:var(--line);background:var(--white);font-weight:800;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.pager-bar button:disabled{opacity:.4;cursor:default}
+.pager-bar .submit-btn{background:var(--yellow)}
 </style></head><body>
 <h1>國中自然<br>會考練習站</h1><p>挑選考卷，開始檢視自己的學習成果。</p>
 <div id="menu"><h2>選擇考卷</h2><div id="exams"></div><h2>新題練習</h2><div id="newexams"></div><button id="resume" hidden></button><h2>依學期隨機出題</h2><div id="semesters"></div><button id="random-all">全部隨機出題（10 題）</button><button id="random-exam">會考題隨機出題（10 題）</button><button id="random-new">新題隨機出題（10 題）</button><button id="random-wrong">錯題本隨機出題（10 題）</button><button id="redo">練習錯題本</button><button id="clear">清除錯題本</button><p id="msg"></p></div>
@@ -49,10 +58,10 @@ const button=(text,fn)=>{const b=el('button',text);b.onclick=fn;return b};
 const load=()=>{try{return JSON.parse(localStorage.getItem('wrong-science'))||[]}catch(e){return[]}};
 const keep=v=>{try{localStorage.setItem('wrong-science',JSON.stringify(v))}catch(e){}};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let set=[],timer=0,mode='',session=null,leftSec=0;
+let set=[],timer=0,mode='',session=null,leftSec=0,cur=0;
 const loadProgress=()=>{try{return JSON.parse(localStorage.getItem('progress-science'))}catch(e){return null}};
 function collectAnswers(){const a={};[...$('paper').querySelectorAll('fieldset')].forEach((f,i)=>{const x=set[i];if(!x)return;if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');if(t&&t.value)a[i]=t.value}else{const got=[...f.querySelectorAll('input:checked')].map(c=>+c.value);if(got.length)a[i]=got}});return a}
-function saveProgress(){if(!session)return;try{localStorage.setItem('progress-science',JSON.stringify({...session,answers:collectAnswers(),leftSec}))}catch(e){}}
+function saveProgress(){if(!session)return;try{localStorage.setItem('progress-science',JSON.stringify({...session,answers:collectAnswers(),leftSec,cur}))}catch(e){}}
 function clearProgress(){try{localStorage.removeItem('progress-science')}catch(e){}refreshResume()}
 function refreshResume(){const p=loadProgress(),b=$('resume');if(p&&p.ids&&p.ids.length){const done=Object.keys(p.answers||{}).length;b.textContent=`繼續上次作答：${p.title}（已答 ${done}/${p.ids.length}）`;b.hidden=false}else b.hidden=true}
 // 數學各年度門檻，依序為 A++、A+、A、B++、B+、B 的最低分。自然科為 115 年的答對題數門檻
@@ -105,13 +114,24 @@ function start(list,minutes,scoring='',examYear=115,title='練習',saved=null){
   return f});
  if(saved&&saved.answers)boxes.forEach((f,i)=>{const a=saved.answers[i];if(a===undefined)return;const x=set[i];if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');if(t)t.value=a}else f.querySelectorAll('input').forEach(r=>{r.checked=[].concat(a).includes(+r.value)})});
  const leave=()=>{saveProgress();clearInterval(timer);$('clock').textContent='';$('paper').replaceChildren();$('menu').hidden=false;refreshResume();scrollTo(0,0)};
- $('paper').replaceChildren(button('中途離開',leave),...boxes,button('交卷',finish),button('中途離開',leave));scrollTo(0,0);
- $('paper').onchange=saveProgress;$('paper').oninput=saveProgress;
+ cur=saved&&saved.cur?Math.min(saved.cur,boxes.length-1):0;
+ const qnav=el('div');qnav.className='qnav pager-ui';
+ const navBtns=boxes.map((f,i)=>{const b=button(String(i+1),()=>show(i));qnav.append(b);return b});
+ const prev=button('← 上一題',()=>show(cur-1)),next=button('下一題 →',()=>show(cur+1));
+ const submitBtn=button('交卷',confirmFinish);submitBtn.className='submit-btn';
+ const barTop=el('div');barTop.className='pager-bar pager-ui';barTop.append(button('中途離開',leave),submitBtn);
+ const barBottom=el('div');barBottom.className='pager-bar pager-ui';barBottom.append(prev,next);
+ function answered(i){const f=boxes[i],x=set[i];if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');return !!(t&&t.value.trim())}return !!f.querySelector('input:checked')}
+ function refreshNav(){navBtns.forEach((b,i)=>{b.classList.toggle('answered',answered(i));b.classList.toggle('current',i===cur)});prev.disabled=cur===0;next.disabled=cur===boxes.length-1}
+ function show(i){cur=Math.max(0,Math.min(i,boxes.length-1));boxes.forEach((f,j)=>f.hidden=j!==cur);refreshNav();saveProgress();scrollTo(0,0)}
+ function confirmFinish(){const un=boxes.filter((f,i)=>!answered(i)).length;if(un&&!confirm(`還有 ${un} 題未答，確定要交卷嗎？`))return;finish()}
+ $('paper').replaceChildren(barTop,qnav,...boxes,barBottom);show(cur);
+ $('paper').onchange=()=>{refreshNav();saveProgress()};$('paper').oninput=()=>{refreshNav();saveProgress()};
  saveProgress();
- if(minutes){const tick=()=>{$('clock').textContent=`剩餘 ${Math.floor(leftSec/60)}:${String(leftSec%60).padStart(2,'0')}`;if(leftSec<=0){finish();return}leftSec--};timer=setInterval(tick,1000);tick()}else $('clock').textContent='';
+ if(minutes){const tick=()=>{$('clock').textContent=`剩餘 ${Math.floor(leftSec/60)}:${String(leftSec%60).padStart(2,'0')}`;if(leftSec<=0){finish(true);return}leftSec--};timer=setInterval(tick,1000);tick()}else $('clock').textContent='';
 }
 function finish(){
- clearInterval(timer);$('clock').textContent='';session=null;clearProgress();let right=0,total=0,wrong=load();const units={},head=el('h2');
+ clearInterval(timer);document.querySelectorAll('#paper .pager-ui').forEach(e=>e.remove());document.querySelectorAll('#paper fieldset').forEach(f=>f.hidden=false);$('clock').textContent='';session=null;clearProgress();let right=0,total=0,wrong=load();const units={},head=el('h2');
  [...$('paper').querySelectorAll('fieldset')].forEach((f,i)=>{const x=set[i];let ok,ans;
   if(x.type==='written'){f.querySelector('textarea').readOnly=true;f.append(el('p',`不計分｜參考解答：${x.answer}${x.explain?'｜'+x.explain:''}`));return}
   total++;
