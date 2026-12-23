@@ -46,9 +46,23 @@ button,input,textarea{font:inherit}button{color:var(--ink);background:var(--whit
 .pager-bar button{flex:1;padding:13px 10px;border:var(--line);background:var(--white);font-weight:800;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
 .pager-bar button:disabled{opacity:.4;cursor:default}
 .pager-bar .submit-btn{background:var(--yellow)}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tabs .tab{flex:1;min-width:120px;padding:13px 8px;border:var(--line);background:var(--white);font-weight:800;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.tabs .tab.active{background:var(--yellow)}
+.panel button{display:block;width:100%;margin:10px 0;padding:14px;border:var(--line);background:var(--white);font-weight:750;cursor:pointer;box-shadow:3px 3px 0 var(--ink);text-align:left}
+#semesters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+#semesters button{margin:0}
+#resume{display:block;width:100%;margin:14px 0;padding:15px;border:var(--line);background:#a5d6a7;font-weight:850;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
 </style></head><body>
 <h1>國中自然<br>會考練習站</h1><p>挑選考卷，開始檢視自己的學習成果。</p>
-<div id="menu"><h2>選擇考卷</h2><div id="exams"></div><h2>新題練習</h2><div id="newexams"></div><button id="resume" hidden></button><h2>依學期隨機出題</h2><div id="semesters"></div><button id="random-all">全部隨機出題（10 題）</button><button id="random-exam">會考題隨機出題（10 題）</button><button id="random-new">新題隨機出題（10 題）</button><button id="random-wrong">錯題本隨機出題（10 題）</button><button id="redo">練習錯題本</button><button id="clear">清除錯題本</button><p id="msg"></p></div>
+<div id="menu"><button id="resume" hidden></button>
+<div class="tabs"><button class="tab active" data-panel="panel-exams">歷屆考卷</button><button class="tab" data-panel="panel-new">新題練習</button><button class="tab" data-panel="panel-random">隨機出題</button><button class="tab" data-panel="panel-wrong">錯題本</button></div>
+<section id="panel-exams" class="panel"><div id="exams"></div></section>
+<section id="panel-new" class="panel" hidden><div id="newexams"></div></section>
+<section id="panel-random" class="panel" hidden><button id="random-all">全部隨機出題（10 題）</button><button id="random-exam">會考題隨機出題（10 題）</button><button id="random-new">新題隨機出題（10 題）</button><h2>依學期隨機出題</h2><div id="semesters"></div></section>
+<section id="panel-wrong" class="panel" hidden><button id="redo">練習錯題本</button><button id="random-wrong">錯題本隨機出題（10 題）</button><button id="clear">清除錯題本</button></section>
+<p id="msg"></p></div>
 <p id="clock"></p><div id="paper"></div>
 <script src="questions.js"></script>
 <script>
@@ -186,6 +200,11 @@ $('resume').onclick=()=>{const p=loadProgress();if(p)start(pick(p.ids),p.minutes
 $('redo').onclick=()=>start(pick(load()),0,'',115,'錯題本練習');
 $('clear').onclick=()=>{keep([]);$('msg').textContent='錯題本已清除。'};
 refreshResume();
+
+document.querySelectorAll('.tabs .tab').forEach(t=>t.onclick=()=>{
+ document.querySelectorAll('.tabs .tab').forEach(x=>x.classList.toggle('active',x===t));
+ document.querySelectorAll('.panel').forEach(pn=>pn.hidden=pn.id!==t.dataset.panel);
+});
 
 // 點圖放大（lightbox）：雙指縮放、拖曳、雙擊放大、滾輪縮放
 const lb=document.createElement('div');lb.id='lightbox';
