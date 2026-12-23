@@ -6,6 +6,7 @@ h3{margin:24px 0 6px;font-size:1.2rem}ul{margin:6px 0 14px}li{margin:4px 0}
 table{border-collapse:collapse;background:#fff;margin:14px 0;width:100%}
 th,td{border:2px solid #111;padding:8px 10px;text-align:center}th{background:#cbbcf4}
 .note{background:#fff3cd;border:3px solid #111;padding:10px 16px;box-shadow:4px 4px 0 #111}
+[hidden]{display:none!important}
 @media print{body{background:#fff}}</style></head><body>
 <p style="margin:0 0 16px"><a href="index.html" style="display:inline-block;padding:10px 16px;border:3px solid #222;background:#ffd93d;color:#222;font-weight:800;text-decoration:none;box-shadow:3px 3px 0 #222">← 回自然練習站</a></p>
 <h1>自然筆記</h1>
@@ -17,7 +18,7 @@ th,td{border:2px solid #111;padding:8px 10px;text-align:center}th{background:#cb
 <button disabled style="padding:22px 10px;border:3px solid #999;background:#e5e5e5;color:#888;font-size:1.2rem;font-weight:900;cursor:not-allowed">9上理化<br><small>即將推出</small></button>
 <button disabled style="padding:22px 10px;border:3px solid #999;background:#e5e5e5;color:#888;font-size:1.2rem;font-weight:900;cursor:not-allowed">9下理化<br><small>即將推出</small></button>
 </div>
-<button id="sem-back" hidden style="padding:10px 16px;border:3px solid #222;background:#ffd93d;color:#222;font-weight:800;cursor:pointer;box-shadow:3px 3px 0 #222;margin-bottom:8px">← 回筆記選單</button>
+<button id="sem-back" hidden style="position:fixed;top:12px;left:12px;z-index:10;padding:10px 16px;border:3px solid #222;background:#ffd93d;color:#222;font-weight:800;cursor:pointer;box-shadow:3px 3px 0 #222;margin-bottom:8px">← 回筆記選單</button>
 
 
 <section class="sem" id="sec-7a" hidden>
@@ -854,13 +855,25 @@ th,td{border:2px solid #111;padding:8px 10px;text-align:center}th{background:#cb
 document.querySelectorAll('#sem-menu button[data-sec]').forEach(b=>b.onclick=()=>{
  document.getElementById('sem-menu').hidden=true;
  document.querySelectorAll('.sem').forEach(x=>x.hidden=x.id!==b.dataset.sec);
- document.getElementById('sem-back').hidden=false;
  window.scrollTo(0,0);
 });
-document.getElementById('sem-back').onclick=()=>{
+const backBtn=document.getElementById('sem-back');
+backBtn.style.transition='opacity .4s';
+let lastY=window.scrollY,idleTimer=null,backShown=false;
+function showBack(){if(backShown){clearTimeout(idleTimer)}else{backShown=true;backBtn.hidden=false;requestAnimationFrame(()=>backBtn.style.opacity='1')}
+ idleTimer=setTimeout(hideBack,1500)}
+function hideBack(){if(!backShown)return;backShown=false;clearTimeout(idleTimer);backBtn.style.opacity='0';
+ setTimeout(()=>{if(!backShown)backBtn.hidden=true},450)}
+window.addEventListener('scroll',()=>{
+ if(document.getElementById('sem-menu').hidden===false)return;
+ const y=window.scrollY;
+ if(y<lastY-8)showBack();else if(y>lastY+8)hideBack();
+ if(Math.abs(y-lastY)>8)lastY=y;
+},{passive:true});
+backBtn.onclick=()=>{
  document.getElementById('sem-menu').hidden=false;
  document.querySelectorAll('.sem').forEach(x=>x.hidden=true);
- document.getElementById('sem-back').hidden=true;
+ backShown=false;backBtn.hidden=true;
  window.scrollTo(0,0);
 };
 </script>
