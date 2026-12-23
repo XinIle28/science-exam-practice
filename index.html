@@ -54,14 +54,16 @@ button,input,textarea{font:inherit}button{color:var(--ink);background:var(--whit
 #semesters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 #semesters button{margin:0}
 #resume{display:block;width:100%;margin:14px 0;padding:15px;border:var(--line);background:#a5d6a7;font-weight:850;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
+.fav-btn{margin-top:12px;padding:9px 14px;border:var(--line);background:#fff8e1;font-weight:800;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
 </style></head><body>
 <h1>國中自然<br>會考練習站</h1><p>挑選考卷，開始檢視自己的學習成果。</p>
 <div id="menu"><button id="resume" hidden></button>
-<div class="tabs"><button class="tab active" data-panel="panel-exams">歷屆考卷</button><button class="tab" data-panel="panel-new">新題練習</button><button class="tab" data-panel="panel-random">隨機出題</button><button class="tab" data-panel="panel-wrong">錯題本</button><button class="tab" data-panel="panel-history">成績紀錄</button></div>
+<div class="tabs"><button class="tab active" data-panel="panel-exams">歷屆考卷</button><button class="tab" data-panel="panel-new">新題練習</button><button class="tab" data-panel="panel-random">隨機出題</button><button class="tab" data-panel="panel-wrong">錯題本</button><button class="tab" data-panel="panel-history">成績紀錄</button><button class="tab" data-panel="panel-fav">收藏題目</button></div>
 <section id="panel-exams" class="panel"><div id="exams"></div></section>
 <section id="panel-new" class="panel" hidden><div id="newexams"></div></section>
 <section id="panel-random" class="panel" hidden><button id="random-all">全部隨機出題（10 題）</button><button id="random-exam">會考題隨機出題（10 題）</button><button id="random-new">新題隨機出題（10 題）</button><h2>依學期隨機出題</h2><div id="semesters"></div></section>
 <section id="panel-wrong" class="panel" hidden><button id="redo">練習錯題本</button><button id="random-wrong">錯題本隨機出題（10 題）</button><button id="clear">清除錯題本</button></section>
+<section id="panel-fav" class="panel" hidden><button id="fav-practice">練習收藏題目</button><button id="fav-random">收藏隨機出題（10 題）</button><button id="fav-clear">清除收藏</button></section>
 <section id="panel-history" class="panel" hidden><div id="history"></div><button id="clear-history">清除成績紀錄</button></section>
 <p id="msg"></p></div>
 <p id="clock"></p><div id="paper"></div>
@@ -72,6 +74,8 @@ const el=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;
 const button=(text,fn)=>{const b=el('button',text);b.onclick=fn;return b};
 const load=()=>{try{return JSON.parse(localStorage.getItem('wrong-science'))||[]}catch(e){return[]}};
 const keep=v=>{try{localStorage.setItem('wrong-science',JSON.stringify(v))}catch(e){}};
+const loadFav=()=>{try{return JSON.parse(localStorage.getItem('fav-science'))||[]}catch(e){return[]}};
+const saveFav=v=>{try{localStorage.setItem('fav-science',JSON.stringify(v))}catch(e){}};
 const loadHistory=()=>{try{return JSON.parse(localStorage.getItem('history-science'))||[]}catch(e){return[]}};
 const saveHistory=v=>{try{localStorage.setItem('history-science',JSON.stringify(v))}catch(e){}};
 function renderHistory(){
@@ -143,6 +147,7 @@ function start(list,minutes,scoring='',examYear=115,title='練習',saved=null){
   f.append(content);
   if(x.type==='fill'||x.type==='written'){const t=el(x.type==='written'?'textarea':'input');if(x.type==='fill')t.type='text';else{t.rows=6;t.style.width='100%'}t.setAttribute('aria-label','答案');f.append(t)}
   else (mode||x.img?x.options.map((o,j)=>[o,j]):shuffle(x.options.map((o,j)=>[o,j]))).forEach(([o,j])=>{const l=el('label'),r=el('input');r.type=x.type==='multi'?'checkbox':'radio';r.name='q'+i;r.value=j;l.append(r,' '+o);f.append(l)});
+  const favBtn=button(loadFav().includes(x.id)?'★ 已收藏':'☆ 收藏此題',()=>{let fav=loadFav();if(fav.includes(x.id)){fav=fav.filter(id=>id!==x.id);favBtn.textContent='☆ 收藏此題'}else{fav.push(x.id);favBtn.textContent='★ 已收藏'}saveFav(fav)});favBtn.className='fav-btn';f.append(favBtn);
   return f});
  if(saved&&saved.answers)boxes.forEach((f,i)=>{const a=saved.answers[i];if(a===undefined)return;const x=set[i];if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');if(t)t.value=a}else f.querySelectorAll('input').forEach(r=>{r.checked=[].concat(a).includes(+r.value)})});
  const leave=()=>{saveProgress();clearInterval(timer);$('clock').textContent='';$('paper').replaceChildren();$('menu').hidden=false;refreshResume();scrollTo(0,0)};
@@ -205,7 +210,11 @@ function finish(){
   }else{scoreText=Math.round(rate*100);head.textContent=`${scoreText} 分｜${rate>=.8?'及格':'未及格'}（${right}/${total}）`;}
  }
  $('paper').querySelectorAll(':scope > button').forEach(b=>b.remove());
- $('paper').prepend(head,...Object.entries(units).map(([u,[a,b]])=>el('div',`${u}：答對 ${a}/${b}`)),button('回首頁',()=>{$('paper').replaceChildren();$('menu').hidden=false}));report();const hist=loadHistory();hist.push({date:new Date().toLocaleString('zh-TW',{hour12:false}),title:examTitle,right,total,grade:gradeText,score:scoreText,units,semesters});saveHistory(hist);renderHistory();scrollTo(0,0)
+ const filterBar=el('div');filterBar.className='pager-bar';
+ const showAll=button('全部題目',()=>{document.querySelectorAll('#paper fieldset').forEach(f=>f.hidden=false)});
+ const showWrong=button('只看錯題',()=>{document.querySelectorAll('#paper fieldset').forEach(f=>f.hidden=f.className!=='no')});
+ filterBar.append(showAll,showWrong);
+ $('paper').prepend(head,...Object.entries(units).map(([u,[a,b]])=>el('div',`${u}：答對 ${a}/${b}`)),filterBar,button('回首頁',()=>{$('paper').replaceChildren();$('menu').hidden=false}));report();const hist=loadHistory();hist.push({date:new Date().toLocaleString('zh-TW',{hour12:false}),title:examTitle,right,total,grade:gradeText,score:scoreText,units,semesters});saveHistory(hist);renderHistory();scrollTo(0,0)
 }
 const pick=ids=>ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);
 const examButton=e=>{const b=button(`${e.title}（${e.ids.length} 題，${e.minutes} 分鐘）`,()=>start(pick(e.ids),e.minutes,e.scoring,e.year||115,e.title));b.className='exam-card';return b};
@@ -217,6 +226,9 @@ $('random-exam').onclick=()=>start(shuffle(all.filter(x=>!x.id.startsWith('new')
 $('random-new').onclick=()=>start(shuffle(all.filter(x=>x.id.startsWith('new'))).slice(0,10),0,'',115,'新題隨機出題 10 題');
 $('random-wrong').onclick=()=>{const w=pick(load());if(!w.length){$('msg').textContent='錯題本目前沒有題目。';return}start(shuffle(w).slice(0,10),0,'',115,'錯題本隨機出題 10 題')};
 $('resume').onclick=()=>{const p=loadProgress();if(p)start(pick(p.ids),p.minutes,p.mode,p.year,p.title,p)};
+$('fav-practice').onclick=()=>{const w=pick(loadFav());if(!w.length){$('msg').textContent='還沒有收藏的題目。';return}start(w,0,'',115,'收藏題目練習')};
+$('fav-random').onclick=()=>{const w=pick(loadFav());if(!w.length){$('msg').textContent='還沒有收藏的題目。';return}start(shuffle(w).slice(0,10),0,'',115,'收藏隨機出題 10 題')};
+$('fav-clear').onclick=()=>{saveFav([]);$('msg').textContent='收藏已清除。'};
 $('redo').onclick=()=>start(pick(load()),0,'',115,'錯題本練習');
 $('clear').onclick=()=>{keep([]);$('msg').textContent='錯題本已清除。'};
 refreshResume();renderHistory();$('clear-history').onclick=()=>{saveHistory([]);renderHistory();$('msg').textContent='成績紀錄已清除。'};
