@@ -54,7 +54,7 @@ button,input,textarea{font:inherit}button{color:var(--ink);background:var(--whit
 #semesters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 #semesters button{margin:0}
 #resume{display:block;width:100%;margin:14px 0;padding:15px;border:var(--line);background:#a5d6a7;font-weight:850;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
-#paper>fieldset{position:relative;padding-top:56px}.fav-btn{position:absolute;top:12px;right:14px;margin:0;padding:9px 14px;border:var(--line);background:#fff8e1;font-weight:800;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
+#paper>fieldset{position:relative;padding-top:56px}.reveal-btn{margin-top:14px;padding:11px 22px;border:var(--line);background:#8ecae6;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}.fav-btn{position:absolute;top:12px;right:14px;margin:0;padding:9px 14px;border:var(--line);background:#fff8e1;font-weight:800;cursor:pointer;box-shadow:2px 2px 0 var(--ink)}
 .cross-link{display:inline-block;padding:10px 16px;border:var(--line);background:var(--purple);color:#111;font-weight:850;text-decoration:none;box-shadow:3px 3px 0 var(--ink)}
 
 .site-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:8px}
@@ -102,10 +102,10 @@ function renderHistory(){
  box.replaceChildren(...parts);
 }
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let set=[],timer=0,mode='',session=null,leftSec=0,cur=0;
+let set=[],timer=0,mode='',session=null,leftSec=0,cur=0,revealed=new Set(),paused=false;
 const loadProgress=()=>{try{return JSON.parse(localStorage.getItem('progress-science'))}catch(e){return null}};
 function collectAnswers(){const a={};[...$('paper').querySelectorAll('fieldset')].forEach((f,i)=>{const x=set[i];if(!x)return;if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');if(t&&t.value)a[i]=t.value}else{const got=[...f.querySelectorAll('input:checked')].map(c=>+c.value);if(got.length)a[i]=got}});return a}
-function saveProgress(){if(!session)return;try{localStorage.setItem('progress-science',JSON.stringify({...session,answers:collectAnswers(),leftSec,cur}))}catch(e){}}
+function saveProgress(){if(!session)return;try{localStorage.setItem('progress-science',JSON.stringify({...session,answers:collectAnswers(),leftSec,cur,revealed:[...revealed]}))}catch(e){}}
 function clearProgress(){try{localStorage.removeItem('progress-science')}catch(e){}refreshResume()}
 function refreshResume(){const p=loadProgress(),b=$('resume');if(p&&p.ids&&p.ids.length){const done=Object.keys(p.answers||{}).length;b.textContent=`繼續上次作答：${p.title}（已答 ${done}/${p.ids.length}）`;b.hidden=false}else b.hidden=true}
 // 數學各年度門檻，依序為 A++、A+、A、B++、B+、B 的最低分。自然科為 115 年的答對題數門檻
@@ -130,12 +130,13 @@ const SCI={
 };
 const sciSize=y=>y>=111?50:54;
 const level=(table,v)=>table.find(([min])=>v>=min)[1];
+function updateClock(){if(!session||!session.minutes)return;$('clock').textContent=`剩餘 ${Math.floor(leftSec/60)}:${String(leftSec%60).padStart(2,'0')}${paused?'（看答案中，時間暫停）':''}`}
 function start(list,minutes,scoring='',examYear=115,title='練習',saved=null){
  year=examYear;
  if(!list.length){$('msg').textContent='目前沒有題目。';return}
  $('msg').textContent='';$('menu').hidden=true;mode=scoring;set=saved?list:(mode?list:shuffle(list));
  session={title,ids:set.map(x=>x.id),minutes,mode,year};
- leftSec=saved&&saved.leftSec?saved.leftSec:minutes*60;
+ leftSec=saved&&saved.leftSec?saved.leftSec:minutes*60;revealed=new Set(saved&&saved.revealed?saved.revealed:[]);paused=false;
  const boxes=set.map((x,i)=>{const f=el('fieldset');f.className='question-card';f.append(el('legend',`第 ${i+1} 題｜${x.semester?x.semester+'｜':''}${x.unit}${x.type==='multi'?'（複選）':''}`));
   const content=el('div');content.className='question-content';
   // 新格式：content 可依序放入文字與圖片；舊格式 q + img 仍完全相容。
@@ -155,6 +156,17 @@ function start(list,minutes,scoring='',examYear=115,title='練習',saved=null){
   f.append(content);
   if(x.type==='fill'||x.type==='written'){const t=el(x.type==='written'?'textarea':'input');if(x.type==='fill')t.type='text';else{t.rows=6;t.style.width='100%'}t.setAttribute('aria-label','答案');f.append(t)}
   else (mode||x.img?x.options.map((o,j)=>[o,j]):shuffle(x.options.map((o,j)=>[o,j]))).forEach(([o,j])=>{const l=el('label'),r=el('input');r.type=x.type==='multi'?'checkbox':'radio';r.name='q'+i;r.value=j;l.append(r,' '+o);f.append(l)});
+  const ansP=el('p');ansP.className='reveal-ui';ansP.hidden=!revealed.has(i);
+  const ansText=()=>x.type==='written'?`參考解答：${x.answer}${x.explain?'｜'+x.explain:''}`:x.type==='fill'?`正解：${x.answer}${x.explain?'｜'+x.explain:''}`:`正解：${[].concat(x.answer).map(j=>x.options[j]).join('、')}${x.explain?'｜'+x.explain:''}`;
+  if(revealed.has(i))ansP.textContent=ansText();
+  const revealBtn=button(revealed.has(i)?'已看答案（時間暫停中）':'看答案',()=>{
+   if(!revealed.has(i)){
+    const done=x.type==='fill'||x.type==='written'?!!(f.querySelector('input,textarea')&&f.querySelector('input,textarea').value.trim()):!!f.querySelector('input:checked');
+    if(!done){alert('請先選好答案，再看答案。');return}
+    revealed.add(i);ansP.textContent=ansText();ansP.hidden=false;revealBtn.textContent='已看答案（時間暫停中）';
+   }
+   paused=true;updateClock();saveProgress();
+  });revealBtn.className='reveal-btn reveal-ui';f.append(revealBtn,ansP);
   const favBtn=button(loadFav().includes(x.id)?'★ 已收藏':'☆ 收藏此題',()=>{let fav=loadFav();if(fav.includes(x.id)){fav=fav.filter(id=>id!==x.id);favBtn.textContent='☆ 收藏此題'}else{fav.push(x.id);favBtn.textContent='★ 已收藏'}saveFav(fav)});favBtn.className='fav-btn';f.append(favBtn);
   return f});
  if(saved&&saved.answers)boxes.forEach((f,i)=>{const a=saved.answers[i];if(a===undefined)return;const x=set[i];if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');if(t)t.value=a}else f.querySelectorAll('input').forEach(r=>{r.checked=[].concat(a).includes(+r.value)})});
@@ -168,16 +180,16 @@ function start(list,minutes,scoring='',examYear=115,title='練習',saved=null){
  const barBottom=el('div');barBottom.className='pager-bar pager-ui';barBottom.append(prev,next);
  function answered(i){const f=boxes[i],x=set[i];if(x.type==='fill'||x.type==='written'){const t=f.querySelector('input,textarea');return !!(t&&t.value.trim())}return !!f.querySelector('input:checked')}
  function refreshNav(){navBtns.forEach((b,i)=>{b.classList.toggle('answered',answered(i));b.classList.toggle('current',i===cur)});prev.disabled=cur===0;next.disabled=cur===boxes.length-1}
- function show(i){cur=Math.max(0,Math.min(i,boxes.length-1));boxes.forEach((f,j)=>f.hidden=j!==cur);refreshNav();saveProgress();scrollTo(0,0)}
+ function show(i){cur=Math.max(0,Math.min(i,boxes.length-1));boxes.forEach((f,j)=>f.hidden=j!==cur);paused=revealed.has(cur);updateClock();refreshNav();saveProgress();scrollTo(0,0)}
  function confirmFinish(){const un=boxes.filter((f,i)=>!answered(i)).length;if(un&&!confirm(`還有 ${un} 題未答，確定要交卷嗎？`))return;finish()}
  $('paper').replaceChildren(barTop,qnav,...boxes,barBottom);show(cur);
  $('paper').onchange=()=>{refreshNav();saveProgress()};$('paper').oninput=()=>{refreshNav();saveProgress()};
  saveProgress();
- if(minutes){const tick=()=>{$('clock').textContent=`剩餘 ${Math.floor(leftSec/60)}:${String(leftSec%60).padStart(2,'0')}`;if(leftSec<=0){finish(true);return}leftSec--};timer=setInterval(tick,1000);tick()}else $('clock').textContent='';
+ if(minutes){const tick=()=>{updateClock();if(paused)return;if(leftSec<=0){finish(true);return}leftSec--};timer=setInterval(tick,1000);tick()}else $('clock').textContent='';
 }
 function finish(){
  const examTitle=session?session.title:'練習';
- clearInterval(timer);document.querySelectorAll('#paper .pager-ui').forEach(e=>e.remove());document.querySelectorAll('#paper fieldset').forEach(f=>f.hidden=false);$('clock').textContent='';session=null;clearProgress();let right=0,total=0,wrong=load();const units={},semesters={},head=el('h2');let gradeText='',scoreText=null;
+ clearInterval(timer);document.querySelectorAll('#paper .pager-ui,#paper .reveal-ui').forEach(e=>e.remove());paused=false;document.querySelectorAll('#paper fieldset').forEach(f=>f.hidden=false);$('clock').textContent='';session=null;clearProgress();let right=0,total=0,wrong=load();const units={},semesters={},head=el('h2');let gradeText='',scoreText=null;
  [...$('paper').querySelectorAll('fieldset')].forEach((f,i)=>{const x=set[i];let ok,ans;
   if(x.type==='written'){f.querySelector('textarea').readOnly=true;f.append(el('p',`不計分｜參考解答：${x.answer}${x.explain?'｜'+x.explain:''}`));return}
   total++;
