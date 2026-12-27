@@ -35,5 +35,5 @@ mascot.addEventListener('pointerdown',function(){pressTimer=setTimeout(function(
 showBtn.addEventListener('click',function(){mascot.style.display='block';showBtn.style.display='none';});
 
 // 作答時自動隱藏狐狸，交卷回首頁再出現
-setInterval(function(){var menu=document.getElementById('menu');if(!menu)return;var inExam=menu.hidden;mascot.style.visibility=inExam?'hidden':'visible';if(inExam)countEl.style.display='none';},500);
+setInterval(function(){var inExam=document.body.innerText.indexOf('中途離開')!==-1;mascot.style.visibility=inExam?'hidden':'visible';if(inExam)countEl.style.display='none';},500);
 })();
